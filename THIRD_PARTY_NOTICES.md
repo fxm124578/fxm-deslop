@@ -6,12 +6,12 @@ They are credited because the design draws on ideas and practices they populariz
 
 | Project | Repository | License | What influenced this skill |
 | --- | --- | --- | --- |
-| everything-claude-code / ECC (`refactor-clean`) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | Static evidence before deletion; three-tier risk split for dead code |
-| Claude Code official plugins (`code-simplifier`, `pr-review-toolkit/comment-analyzer`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 | Zero-behavior-change simplification; comment analysis as a review discipline |
-| Addy Osmani agent skills (`code-simplify`) | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | MIT | Clarity over cleverness; refusing "shorter at any cost" |
-| oh-my-claudecode (`ai-slop-cleaner`) | [Yeachan-Heo/oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) | MIT | Delete > add; naming AI-generated slop patterns |
-| Sentry agent skills (`code-simplifier`) | [getsentry/skills](https://github.com/getsentry/skills) | Apache-2.0 | Practical simplification boundaries in a real codebase |
-| Vinta Software internal skills (`deslop-comments`) | [vintasoftware/vintasend](https://github.com/vintasoftware/vintasend) | MIT | Separating comment noise from comment value |
+| everything-claude-code / ECC (`refactor-clean`) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | Static evidence before deletion; three-tier risk split; fixed removal order (dependencies → imports → exports → files); per-batch commit |
+| Claude Code official plugins (`code-simplifier`, `pr-review-toolkit/comment-analyzer`) | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | Apache-2.0 | Zero-behavior-change simplification; project-standards conformance; comment accuracy/completeness/longevity audit |
+| Addy Osmani agent skills (`code-simplify`) | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | MIT | Clarity over cleverness; refusing "shorter at any cost"; nested-ternary and one-liner anti-patterns |
+| oh-my-claudecode (`ai-slop-cleaner`) | [Yeachan-Heo/oh-my-claudecode](https://github.com/Yeachan-Heo/oh-my-claudecode) | MIT | Delete > add; six slop classes; branch-delta scoping (report outside the diff, do not edit); behavior lock by tests; writer/reviewer split |
+| Sentry agent skills (`code-simplifier`) | [getsentry/skills](https://github.com/getsentry/skills) | Apache-2.0 | Practical simplification boundaries; before/after contrast examples |
+| Vinta Software internal skills (`deslop-comments`) | [vintasoftware/vintasend](https://github.com/vintasoftware/vintasend) | MIT | Comment-only diff verification; negative/before-state framing; AI jargon replacement list; return-shape documentation |
 
 Notes:
 

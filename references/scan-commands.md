@@ -35,6 +35,9 @@ npx ts-prune                        # 备选：仅未使用导出（注意会报
 npx eslint . --rule '{"no-unused-vars":"error","no-unreachable":"error","no-constant-condition":"error"}' --no-eslintrc --parser-options=ecmaVersion:latest,sourceType:module
 # 项目已有 eslint 配置时直接： npx eslint . -f unix
 
+# 已失效的忽略指令（删了不报错即可清理，需单独一批）
+npx eslint . --report-unused-disable-directives
+
 # 结构性指标（L2 线索：复杂度/层级/长度）
 npx eslint . --rule '{"complexity":["warn",20],"max-depth":["warn",4],"max-lines-per-function":["warn",120]}' --no-eslintrc
 
@@ -148,3 +151,27 @@ rg -w "<name>" --glob '*.{json,yml,yaml,toml,ini,md,html,proto,graphql,sql,env*,
 ```
 
 三段都拿不到结论 → 标 L3，理由写"无明确引用方且无历史记录，疑似预留/兼容代码"，交人裁决。
+
+## 9. 批次级验证补充
+
+```bash
+# 本轮实际改动范围（局部模式的默认授权范围）
+git diff --name-only && git status --short
+
+# 注释批专用验收：去掉注释后，HEAD 版本与工作区版本必须逐字一致
+strip='import re,sys;d=sys.stdin.read();d=re.sub(r"/\\*.*?\\*/","",d,flags=re.S);sys.stdout.write("\n".join(re.sub(r"(//|(?<![:\"\x27])#).*$","",l).rstrip() for l in d.splitlines()))'
+git diff --name-only | while IFS= read -r f; do
+  git show "HEAD:$f" 2>/dev/null | python -c "$strip" > /tmp/head.txt
+  python -c "$strip" < "$f" > /tmp/work.txt
+  if diff -q /tmp/head.txt /tmp/work.txt >/dev/null 2>&1; then echo "COMMENT-ONLY OK   $f"; else echo "CODE CHANGED      $f"; fi
+done
+
+# 每批一个提交前，确认没有把无关文件带进来
+git diff --cached --stat
+```
+
+这是启发式检查：字符串里含 `#`、模板语法、多语言混合文件可能误报，报 `CODE CHANGED` 时看两眼 `git diff` 再结论；
+但它能拦住最常见的“注释批悄悄改了逻辑”。
+
+Python 项目用 `ruff check . --select RUF100` 查已失效的 `# noqa`；TypeScript 的 `@ts-expect-error`
+若已无报错会由 `tsc` 直接报出，删前先跑一次 `--noEmit`。
