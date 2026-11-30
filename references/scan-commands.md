@@ -155,23 +155,24 @@ rg -w "<name>" --glob '*.{json,yml,yaml,toml,ini,md,html,proto,graphql,sql,env*,
 ## 9. 批次级验证补充
 
 ```bash
-# 本轮实际改动范围（局部模式的默认授权范围）
+# 本轮实际改动范围（局部模式的默认授权范围；用户点名文件时以点名为准）
 git diff --name-only && git status --short
 
-# 注释批专用验收：去掉注释后，HEAD 版本与工作区版本必须逐字一致
-strip='import re,sys;d=sys.stdin.read();d=re.sub(r"/\\*.*?\\*/","",d,flags=re.S);sys.stdout.write("\n".join(re.sub(r"(//|(?<![:\"\x27])#).*$","",l).rstrip() for l in d.splitlines()))'
-git diff --name-only | while IFS= read -r f; do
-  git show "HEAD:$f" 2>/dev/null | python -c "$strip" > /tmp/head.txt
-  python -c "$strip" < "$f" > /tmp/work.txt
-  if diff -q /tmp/head.txt /tmp/work.txt >/dev/null 2>&1; then echo "COMMENT-ONLY OK   $f"; else echo "CODE CHANGED      $f"; fi
-done
+# 注释批验收：技能自带脚本，零依赖，Windows / macOS / Linux 通用
+python scripts/comment_only_check.py                     # 默认比对 HEAD
+python scripts/comment_only_check.py src/a.ts src/b.py   # 只查指定文件
+python scripts/comment_only_check.py --base origin/main  # 比对其它基线
 
 # 每批一个提交前，确认没有把无关文件带进来
 git diff --cached --stat
 ```
 
-这是启发式检查：字符串里含 `#`、模板语法、多语言混合文件可能误报，报 `CODE CHANGED` 时看两眼 `git diff` 再结论；
-但它能拦住最常见的“注释批悄悄改了逻辑”。
+判定方式：把 `HEAD` 与工作区的注释都剥掉，再逐行比对剩余代码；一致才算注释批。退出码 `1` 表示有文件混进了
+非注释改动，必须拆批。
 
-Python 项目用 `ruff check . --select RUF100` 查已失效的 `# noqa`；TypeScript 的 `@ts-expect-error`
-若已无报错会由 `tsc` 直接报出，删前先跑一次 `--noEmit`。
+- Python 走 `tokenize` 只删 `COMMENT` token；docstring 是字符串，改了会报 `CODE CHANGED`，这是正确行为。
+- 其它语言走字符串感知扫描器：`"https://..."`、`"#fff"`、`'a#b'` 不会被误判成注释，块注释 `/* */` 正常处理。
+- 已知局限：模板字符串里内嵌 `${ ... // ... }` 这类罕见写法可能误判；报 `CODE CHANGED` 时先看 `git diff` 再下结论。
+
+其它语言的失效忽略指令：Python 用 `ruff check . --select RUF100` 查已失效的 `# noqa`；
+TypeScript 的 `@ts-expect-error` 若已无报错会被 `tsc --noEmit` 直接报出。

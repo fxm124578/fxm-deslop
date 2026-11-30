@@ -56,7 +56,7 @@ Comments are the point, not an afterthought.
 3. **Scope is what you touched.** A local pass only cleans files this session or this branch actually changed. Reading a file is not permission to rewrite it; slop found outside the diff gets reported, not edited.
 4. **Behavior lock before restructuring.** If the area has no assertion, add the narrowest regression test first. If no test can be added, the item is reported as unprotected and treated as riskier.
 5. **One batch, one diff, one commit.** Comments, L1 deletions, duplicate merges, and L2 restructuring never share a diff. Each batch is capped around 300 changed lines / 10 files.
-6. **Verify or roll back.** After every batch: build + tests (+ typecheck). A comment-only batch must also show a comment-only diff. Red means the batch is reverted, not patched forward.
+6. **Verify or roll back.** `scripts/comment_only_check.py` proves a comment batch changed only comments. After every batch: build + tests (+ typecheck). A comment-only batch must also show a comment-only diff. Red means the batch is reverted, not patched forward.
 7. **Report honestly.** Every run ends with a short battle report: what changed, what was verified, and every L3 item left for a human.
 
 Explicitly out of scope: feature changes, public API or protocol changes, unrelated bug fixes, and documentation/memory syncing (that belongs to a `neat-s`-style skill).
@@ -120,6 +120,8 @@ fxm-deslop/
     ├── slop-patterns.md           # six slop classes + before/after fixes
     ├── comment-rules.md           # comment decision tree, delete/keep/fix examples, language notes
     └── scan-commands.md           # static evidence, baseline and batch verification commands
+scripts/
+└── comment_only_check.py          # zero-dependency: proves a batch changed only comments
 ```
 
 ## Prior art

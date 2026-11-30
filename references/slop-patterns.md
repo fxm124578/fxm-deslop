@@ -12,22 +12,28 @@
 | **无意义抽象** | 只转发一次的包装、单实现接口、为一次性需求写的通用工具、过度泛型 | L2 |
 | **边界越层** | 路由层直接拼 SQL、组件里直连数据库、领域层 import UI、工具层读全局配置 | L2/L3 |
 | **缺测试** | 被清理的行为没有任何断言；改动区域零覆盖 | 先补最窄回归测试 |
-| **界面默认值** | 满屏阴影、AI 蓝紫渐变、模板化 eyebrow/标题/描述三连 | 仅当用户要求，且只做视觉层 |
 
 ## 2. 对照改法（正例均为"行为不变"）
 
 ### 2.1 防御过度的 try/catch
 
 ```ts
-// slop：捕获后原样抛出，或吞掉返回 null
+// slop：catch 里只是原样抛出，没有任何补偿动作
 try { return await load(id); } catch (e) { throw e; }
-try { await save(x); } catch { /* ignore */ }
 
-// 改：删掉无信息的 rethrow；吞异常的地方要么向上抛，要么明确降级并记日志
+// 改：去掉这层无信息的 try，让错误自然上抛
 return await load(id);
 ```
 
+```ts
+// 不是 L1：吞掉异常改变了对外行为（原本报错的地方变成静默成功）
+try { await save(x); } catch { /* ignore */ }
+
+// 处理：标 L3。先查 git log / 调用方，确认是要降级、重试还是本该报错；不确认不动
+```
+
 保留条件：catch 里有补偿动作（重试、回滚、降级、指标），或框架要求必须捕获。
+注意：删掉 try 会让堆栈起点上移一层，debug 体验略变；项目对堆栈有硬要求时按 L2 处理。
 
 ### 2.2 薄包装 / 透传层
 
@@ -43,11 +49,15 @@ const fetchUser = (id: string) => api.getUser(id);
 ### 2.3 冗余断言 / 双保险
 
 ```ts
-const id = (input as any as string)!;      // slop：已有类型或已判空
-const user = users.find(u => u.id === id) ?? null;  // slop：find 本来返回 undefined|null
+const id = (input as any as string)!;   // slop：类型已声明或已判空，断言只是噪音
+const total = items?.length ?? 0;        // slop：items 已被类型/校验保证是数组，?. 与 ?? 永不生效
 ```
 
 改：删掉多余 cast 与非空断言，让类型系统说话；如果删了编译不过，说明它并非冗余。
+
+**反例警告**：`find(...) ?? null` 不是冗余。`Array.prototype.find` 只返回 `T | undefined`，
+换成 `null` 会改变 `=== null` 判断、JSON 序列化（`undefined` 丢键、`null` 留键）和默认参数语义——
+这属于行为变更，只能标 L3。
 
 ### 2.4 嵌套三元 / 一行流
 
@@ -103,7 +113,7 @@ app.get('/orders', async (req, res) => { res.json(await db.query('select * ...')
 app.get('/orders', async (req, res) => { res.json(await orders.listFor(req.user)); });
 ```
 
-边界越层通常不是"删代码"能手改的：先标 L2，确认目标层已存在同类函数后再搬；没有就地新建抽象。
+边界越层通常不是"删代码"能手改的：先标 L2，确认目标层已存在同类函数后再搬；没有就**不要**就地新建抽象。
 
 ### 2.8 调试残留与死旗标
 
